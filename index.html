@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Real-Time Text Sharing</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 30px;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 25px;
+            font-size: 14px;
+        }
+
+        .room-setup {
+            background: #e3f2fd;
+            padding: 20px;
+            border-radius: 12px;
+            margin-bottom: 20px;
+        }
+
+        .room-setup label {
+            display: block;
+            margin-bottom: 8px;
+            color: #1565c0;
+            font-weight: 600;
+            font-size: 14px;
+        }
+
+        .room-setup input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #90caf9;
+            border-radius: 8px;
+            font-size: 16px;
+            margin-bottom: 12px;
+        }
+
+        .room-setup button {
+            width: 100%;
+            padding: 12px;
+            background: #1976d2;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .room-setup button:hover {
+            background: #1565c0;
+        }
+
+        .your-code {
+            background: #fff3cd;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .your-code strong {
+            font-size: 24px;
+            color: #856404;
+            display: block;
+            margin: 8px 0;
+            letter-spacing: 2px;
+        }
+
+        .messages-container {
+            background: #f7f7f7;
+            border-radius: 12px;
+            padding: 20px;
+            max-height: 400px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+            min-height: 300px;
+            display: none;
+        }
+
+        .messages-container.active {
+            display: block;
+        }
+
+        .message {
+            background: white;
+            padding: 12px 16px;
+            border-radius: 8px;
+            margin-bottom: 12px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            animation: slideIn 0.3s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .message-text {
+            color: #333;
+            word-wrap: break-word;
+            margin-bottom: 6px;
+        }
+
+        .message-time {
+            color: #999;
+            font-size: 12px;
+        }
+
+        .input-container {
+            display: none;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+
+        .input-container.active {
+            display: flex;
+        }
+
+        #messageInput {
+            flex: 1;
+            padding: 14px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 15px;
+            transition: border-color 0.3s;
+        }
+
+        #messageInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        #sendButton {
+            padding: 14px 28px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 15px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        #sendButton:hover {
+            transform: translateY(-2px);
+        }
+
+        .status {
+            text-align: center;
+            font-size: 13px;
+            margin-top: 15px;
+            display: none;
+        }
+
+        .status.active {
+            display: block;
+        }
+
+        .status.connected {
+            color: #4caf50;
+        }
+
+        .empty-state {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+        }
+
+        .instructions {
+            background: #f0f0f0;
+            padding: 15px;
+            border-radius: 8px;
+            font-size: 13px;
+            color: #666;
+            margin-top: 15px;
+        }
+
+        .instructions strong {
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>📱 Real-Time Text Sharing</h1>
+        <p class="subtitle">Share messages instantly across devices</p>
+        
+        <div class="room-setup" id="roomSetup">
+            <label>Your Room Code (share this with your other devices):</label>
+            <input type="text" id="myCode" readonly style="background: #fffde7; font-weight: bold; text-align: center; font-size: 18px;">
+            
+            <label style="margin-top: 20px;">Enter Room Code to Connect:</label>
+            <input type="text" id="connectCode" placeholder="Enter the room code from your other device" style="text-transform: uppercase;">
+            <button id="connectBtn">Connect</button>
+
+            <div class="instructions">
+                <strong>How to use:</strong><br>
+                1. Your room code is shown above<br>
+                2. Open this site on another device<br>
+                3. Enter YOUR room code on the other device<br>
+                4. Enter the OTHER device's code here<br>
+                5. Click Connect on both devices
+            </div>
+        </div>
+
+        <div class="your-code" id="yourCode" style="display: none;">
+            Your Code: <strong id="displayCode"></strong>
+        </div>
+
+        <div class="messages-container" id="messagesContainer">
+            <div class="empty-state">Connected! Start typing below...</div>
+        </div>
+
+        <div class="input-container" id="inputContainer">
+            <input 
+                type="text" 
+                id="messageInput" 
+                placeholder="Type your message..."
+                maxlength="500"
+            >
+            <button id="sendButton">Send</button>
+        </div>
+
+        <div class="status" id="status"></div>
+    </div>
+
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <script>
+        const messageInput = document.getElementById('messageInput');
+        const sendButton = document.getElementById('sendButton');
+        const messagesContainer = document.getElementById('messagesContainer');
+        const statusDiv = document.getElementById('status');
+        const roomSetup = document.getElementById('roomSetup');
+        const yourCode = document.getElementById('yourCode');
+        const inputContainer = document.getElementById('inputContainer');
+        const myCodeInput = document.getElementById('myCode');
+        const connectCodeInput = document.getElementById('connectCode');
+        const connectBtn = document.getElementById('connectBtn');
+        const displayCode = document.getElementById('displayCode');
+
+        let peer;
+        let conn;
+        const messages = [];
+
+        // Generate random room code
+        const myRoomCode = 'ROOM-' + Math.random().toString(36).substring(2, 8).toUpperCase();
+        myCodeInput.value = myRoomCode;
+
+        // Initialize PeerJS
+        peer = new Peer(myRoomCode);
+
+        peer.on('open', (id) => {
+            console.log('My peer ID is: ' + id);
+        });
+
+        // Listen for incoming connections
+        peer.on('connection', (connection) => {
+            conn = connection;
+            setupConnection();
+        });
+
+        // Connect button
+        connectBtn.addEventListener('click', () => {
+            const codeToConnect = connectCodeInput.value.trim().toUpperCase();
+            if (!codeToConnect) {
+                alert('Please enter a room code');
+                return;
+            }
+
+            conn = peer.connect(codeToConnect);
+            setupConnection();
+        });
+
+        function setupConnection() {
+            conn.on('open', () => {
+                // Hide setup, show chat
+                roomSetup.style.display = 'none';
+                yourCode.style.display = 'block';
+                displayCode.textContent = myRoomCode;
+                messagesContainer.classList.add('active');
+                inputContainer.classList.add('active');
+                statusDiv.classList.add('active');
+                statusDiv.className = 'status active connected';
+                statusDiv.textContent = '🟢 Connected! Messages will sync instantly';
+
+                // Send existing messages
+                messages.forEach(msg => {
+                    conn.send(msg);
+                });
+
+                messageInput.focus();
+            });
+
+            conn.on('data', (data) => {
+                addMessage(data.text, data.timestamp, false);
+            });
+
+            conn.on('close', () => {
+                statusDiv.textContent = '🔴 Connection lost';
+                statusDiv.className = 'status active';
+            });
+        }
+
+        function addMessage(text, timestamp, sendToOther = true) {
+            const msg = { text, timestamp };
+            messages.push(msg);
+
+            // Remove empty state
+            const emptyState = messagesContainer.querySelector('.empty-state');
+            if (emptyState) {
+                emptyState.remove();
+            }
+
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'message';
+            
+            const timeStr = new Date(timestamp).toLocaleTimeString([], { 
+                hour: '2-digit', 
+                minute: '2-digit' 
+            });
+            
+            messageDiv.innerHTML = `
+                <div class="message-text">${escapeHtml(text)}</div>
+                <div class="message-time">${timeStr}</div>
+            `;
+            messagesContainer.appendChild(messageDiv);
+            messagesContainer.scrollTop = messagesContainer.scrollHeight;
+
+            // Send to other peer if connected
+            if (sendToOther && conn && conn.open) {
+                conn.send(msg);
+            }
+        }
+
+        function sendMessage() {
+            const text = messageInput.value.trim();
+            if (!text) return;
+
+            addMessage(text, Date.now(), true);
+            messageInput.value = '';
+            messageInput.focus();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        sendButton.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                sendMessage();
+            }
+        });
+
+        // Make connect code uppercase automatically
+        connectCodeInput.addEventListener('input', (e) => {
+            e.target.value = e.target.value.toUpperCase();
+        });
+    </script>
+</body>
+</html>
